@@ -1,0 +1,163 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimeframe(tf) {
+      return tf is string && tf in ['15m', '1H', '4H', '1D', '1W'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'virtualBalance', 'initialBalance', 'defaultSymbol', 'defaultTimeframe', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'virtualBalance', 'initialBalance', 'defaultSymbol', 'defaultTimeframe', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.virtualBalance is number && data.virtualBalance >= 0 && data.virtualBalance <= 100000000
+        && data.initialBalance is number && data.initialBalance > 0 && data.initialBalance <= 100000000
+        && data.defaultSymbol is string && data.defaultSymbol.size() >= 1 && data.defaultSymbol.size() <= 24
+        && isValidTimeframe(data.defaultTimeframe)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaperPosition(data, userId) {
+      return data.keys().hasAll(['userId', 'symbol', 'side', 'quantity', 'entryPrice', 'stopLoss', 'takeProfit', 'status', 'isReplayTrade', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'symbol', 'side', 'quantity', 'entryPrice', 'stopLoss', 'takeProfit', 'status', 'isReplayTrade', 'exitPrice', 'realizedPnl', 'notes', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 24
+        && data.side is string && data.side in ['LONG', 'SHORT']
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 1000000
+        && data.entryPrice is number && data.entryPrice > 0
+        && data.stopLoss is number && data.stopLoss >= 0
+        && data.takeProfit is number && data.takeProfit >= 0
+        && data.status is string && data.status in ['OPEN', 'CLOSED']
+        && data.isReplayTrade is bool
+        && (!('exitPrice' in data) || (data.exitPrice is number && data.exitPrice > 0))
+        && (!('realizedPnl' in data) || data.realizedPnl is number)
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(data, userId) {
+      return data.keys().hasAll(['userId', 'symbol', 'timeframe', 'title', 'thesis', 'regimeTag', 'outcomeLabel', 'rMultiple', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'symbol', 'timeframe', 'title', 'thesis', 'regimeTag', 'outcomeLabel', 'rMultiple', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 24
+        && isValidTimeframe(data.timeframe)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.thesis is string && data.thesis.size() >= 1 && data.thesis.size() <= 4000
+        && data.regimeTag is string && data.regimeTag.size() >= 1 && data.regimeTag.size() <= 64
+        && data.outcomeLabel is string && data.outcomeLabel in ['HYPOTHESIS', 'WIN', 'LOSS', 'BREAKEVEN']
+        && data.rMultiple is number && data.rMultiple >= -100 && data.rMultiple <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChartDrawing(data, userId) {
+      return data.keys().hasAll(['userId', 'symbol', 'timeframe', 'toolType', 'label', 'color', 'p1Time', 'p1Price', 'p2Time', 'p2Price', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'symbol', 'timeframe', 'toolType', 'label', 'color', 'p1Time', 'p1Price', 'p2Time', 'p2Price', 'createdAt', 'updatedAt'])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 24
+        && isValidTimeframe(data.timeframe)
+        && data.toolType is string && data.toolType in ['trendline', 'horizontal', 'fib', 'range', 'note']
+        && data.label is string && data.label.size() <= 120
+        && data.color is string && data.color.size() >= 1 && data.color.size() <= 32
+        && data.p1Time is number
+        && data.p1Price is number
+        && data.p2Time is number
+        && data.p2Price is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['virtualBalance', 'initialBalance', 'defaultSymbol', 'defaultTimeframe', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /positions/{positionId} {
+        allow get: if isValidId(userId) && isValidId(positionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(positionId) && isOwner(userId)
+          && isValidPaperPosition(incoming(), userId)
+          && incoming().status == 'OPEN'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(positionId) && isOwner(userId)
+          && isValidPaperPosition(incoming(), userId)
+          && existing().status == 'OPEN'
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().status == 'OPEN' && incoming().diff(existing()).affectedKeys().hasOnly(['stopLoss', 'takeProfit', 'notes', 'updatedAt'])) ||
+            (incoming().status == 'CLOSED' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'exitPrice', 'realizedPnl', 'notes', 'updatedAt']))
+          );
+        allow delete: if isValidId(userId) && isValidId(positionId) && isOwner(userId);
+      }
+
+      match /journal/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(entryId) && isOwner(userId)
+          && isValidJournalEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(entryId) && isOwner(userId)
+          && isValidJournalEntry(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['symbol', 'timeframe', 'title', 'thesis', 'regimeTag', 'outcomeLabel', 'rMultiple', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+
+      match /drawings/{drawingId} {
+        allow get: if isValidId(userId) && isValidId(drawingId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(drawingId) && isOwner(userId)
+          && isValidChartDrawing(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(drawingId) && isOwner(userId)
+          && isValidChartDrawing(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'color', 'p1Time', 'p1Price', 'p2Time', 'p2Price', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(drawingId) && isOwner(userId);
+      }
+    }
+  }
+}

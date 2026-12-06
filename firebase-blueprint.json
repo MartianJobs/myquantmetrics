@@ -1,0 +1,281 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User workspace preferences and hypothetical paper trading account settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "virtualBalance": {
+          "type": "number"
+        },
+        "initialBalance": {
+          "type": "number"
+        },
+        "defaultSymbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9.\\-=^]+$"
+        },
+        "defaultTimeframe": {
+          "type": "string",
+          "enum": ["15m", "1H", "4H", "1D", "1W"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "virtualBalance",
+        "initialBalance",
+        "defaultSymbol",
+        "defaultTimeframe",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaperPosition": {
+      "title": "PaperPosition",
+      "description": "Hypothetical paper trading position or closed trade record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "side": {
+          "type": "string",
+          "enum": ["LONG", "SHORT"]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "entryPrice": {
+          "type": "number"
+        },
+        "stopLoss": {
+          "type": "number"
+        },
+        "takeProfit": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "CLOSED"]
+        },
+        "isReplayTrade": {
+          "type": "boolean"
+        },
+        "exitPrice": {
+          "type": "number"
+        },
+        "realizedPnl": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "side",
+        "quantity",
+        "entryPrice",
+        "stopLoss",
+        "takeProfit",
+        "status",
+        "isReplayTrade",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Educational market research note or trade post-mortem journal entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "timeframe": {
+          "type": "string",
+          "enum": ["15m", "1H", "4H", "1D", "1W"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "thesis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "regimeTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "outcomeLabel": {
+          "type": "string",
+          "enum": ["HYPOTHESIS", "WIN", "LOSS", "BREAKEVEN"]
+        },
+        "rMultiple": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "timeframe",
+        "title",
+        "thesis",
+        "regimeTag",
+        "outcomeLabel",
+        "rMultiple",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChartDrawing": {
+      "title": "ChartDrawing",
+      "description": "User-created technical chart annotation or drawing geometry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "timeframe": {
+          "type": "string",
+          "enum": ["15m", "1H", "4H", "1D", "1W"]
+        },
+        "toolType": {
+          "type": "string",
+          "enum": ["trendline", "horizontal", "fib", "range", "note"]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "p1Time": {
+          "type": "number"
+        },
+        "p1Price": {
+          "type": "number"
+        },
+        "p2Time": {
+          "type": "number"
+        },
+        "p2Price": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "timeframe",
+        "toolType",
+        "label",
+        "color",
+        "p1Time",
+        "p1Price",
+        "p2Time",
+        "p2Price",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User workspace preferences and hypothetical paper account state."
+    },
+    "/users/{userId}/positions/{positionId}": {
+      "schema": {
+        "$ref": "#/entities/PaperPosition"
+      },
+      "description": "Hypothetical paper trading positions for a user."
+    },
+    "/users/{userId}/journal/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/JournalEntry"
+      },
+      "description": "Research notes and simulated trade journal entries for a user."
+    },
+    "/users/{userId}/drawings/{drawingId}": {
+      "schema": {
+        "$ref": "#/entities/ChartDrawing"
+      },
+      "description": "Chart drawings and technical annotations for a user."
+    }
+  }
+}

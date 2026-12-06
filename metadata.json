@@ -1,0 +1,8 @@
+{
+  "name": "QuantDesk — AI Quantitative Market Research Terminal",
+  "description": "Educational quantitative market research, macro intelligence, technical structure visualizer, and hypothetical paper trading terminal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
